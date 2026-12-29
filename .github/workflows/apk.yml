@@ -1,0 +1,22 @@
+name: Montar APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  montar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Montar e assinar
+        env:
+          ASSINATURA: ${{ secrets.ASSINATURA }}
+        run: |
+          ZIP=$(ls app-financas-*.zip | sort -V | tail -1)
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/app"
+          bash "$RUNNER_TEMP/app/montar.sh" "$PWD/financas.apk"
+      - name: Publicar para download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" financas.apk --target "$GITHUB_SHA" --title "Finanças 1.${{ github.run_number }}" --notes "Toque em financas.apk para baixar."
